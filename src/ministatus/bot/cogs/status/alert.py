@@ -186,11 +186,9 @@ async def send_alerts(
                 f"{len(exceptions)} query job(s) failed", exceptions
             )
 
-    except* (discord.DiscordServerError, discord.RateLimited) as eg:
-        # Ergh, drop all other exceptions so tasks.loop() can handle it
-        e = eg.exceptions[0]
-        log.warning("One or more status alerts failed (%s)", type(e).__name__)
-        raise e from None
+    except* Exception:
+        log.warning("One or more status alerts failed:", exc_info=True)
+        raise
 
 
 async def try_send_alert(

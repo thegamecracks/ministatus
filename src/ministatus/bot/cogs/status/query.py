@@ -88,8 +88,11 @@ async def run_query_jobs(
     try:
         await _run_query_jobs(bot, statuses, max_concurrency=max_concurrency)
     except* (
-        aiohttp.ClientOSError,  # sometimes raised by message.edit()
-        aiohttp.ServerDisconnectedError,  # sometimes raised by message.edit()
+        TimeoutError,
+        OSError,
+        discord.GatewayNotFound,
+        discord.ConnectionClosed,
+        aiohttp.ClientError,
         discord.DiscordServerError,
         discord.RateLimited,
     ) as eg:
