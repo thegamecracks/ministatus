@@ -98,7 +98,7 @@ async def run_query_jobs(
     ) as eg:
         # Ergh, drop all other exceptions so tasks.loop() can handle it
         e = eg.exceptions[0]
-        log.warning("One or more status queries failed (%s)", type(e).__name__)
+        log.warning("One or more statuses failed (%s)", type(e).__name__)
         raise e from None
 
 
