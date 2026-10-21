@@ -48,7 +48,7 @@ def convert_datetime(val: bytes) -> datetime.datetime:
 def convert_timestamp(val: bytes) -> datetime.datetime:
     """Convert Unix epoch timestamp to datetime.datetime object."""
     ts = int(val) / 1000
-    dt = datetime.datetime.fromtimestamp(ts)  # noqa: DTZ006  # see case below
+    dt = datetime.datetime.fromtimestamp(ts)  # see case below
 
     if ts < 86400:
         # The unix epoch probably got inserted into the database somehow...
