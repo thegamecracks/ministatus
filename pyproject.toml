@@ -51,7 +51,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["jishaku>=2.6"]
+dev = [
+    "jishaku>=2.6",
+    "ruff>=0.17.5",
+    "ty>=0.0.104",
+]
 
 [project.scripts]
 ministatus = "ministatus.__main__:main"
