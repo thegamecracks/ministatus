@@ -3,6 +3,7 @@ name: Build package
 on:
   push:
     paths:
+      - '.github/workflows/publish.yml'
       - 'src/**'
       - 'pyproject.toml'
       - 'uv.lock'

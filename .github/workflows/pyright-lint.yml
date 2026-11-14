@@ -3,11 +3,13 @@ name: Lint with Pyright
 on:
   push:
     paths:
+      - '.github/workflows/pyright-lint.yml'
       - '**.py'
       - 'pyproject.toml'
       - 'uv.lock'
   pull_request:
     paths:
+      - '.github/workflows/pyright-lint.yml'
       - '**.py'
       - 'pyproject.toml'
       - 'uv.lock'

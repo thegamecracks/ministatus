@@ -3,11 +3,13 @@ name: Format with Ruff
 on:
   push:
     paths:
+      - '.github/workflows/ruff-format.yml'
       - '**.py'
       - 'pyproject.toml'
       - 'uv.lock'
   pull_request:
     paths:
+      - '.github/workflows/ruff-format.yml'
       - '**.py'
       - 'pyproject.toml'
       - 'uv.lock'
