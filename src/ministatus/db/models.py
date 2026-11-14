@@ -35,11 +35,11 @@ def parse_host(value: str) -> str:
         raise ValueError("value cannot be empty")
 
     with suppress(ValueError):
-        return IPv4Address(value) and value  # ty: ignore[invalid-return-type]
+        return IPv4Address(value) and value  # ty: ignore[invalid-explicit-return]
 
     with suppress(ValueError):
         bare_ipv6 = value.strip("[]")
-        return IPv6Address(bare_ipv6) and f"[{bare_ipv6}]"  # ty: ignore[invalid-return-type]
+        return IPv6Address(bare_ipv6) and f"[{bare_ipv6}]"  # ty: ignore[invalid-explicit-return]
 
     if _domain_pattern.fullmatch(value):
         return value
