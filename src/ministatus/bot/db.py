@@ -86,6 +86,8 @@ class DiscordDatabaseClient:
         )
 
     async def get_message(self, *, message_id: int) -> discord.PartialMessage | None:
+        import discord  # noqa: PLC0415
+
         row = await self.client.conn.fetchrow(
             "SELECT m.message_id, m.channel_id, c.guild_id FROM discord_message m "
             "JOIN discord_channel c USING (channel_id) "
