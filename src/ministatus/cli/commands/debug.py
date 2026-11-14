@@ -1,8 +1,8 @@
-import datetime
 import logging
 import random
 import re
 import sys
+from datetime import timedelta
 
 import click
 
@@ -12,20 +12,20 @@ from ministatus.cli.commands.markers import mark_async, mark_db
 from ministatus.db import connect, connect_sync
 
 
-def parse_interval(s: str) -> datetime.timedelta:
+def parse_interval(s: str) -> timedelta:
     m = re.match(r"(\d+)([smhd])", s.strip().lower())
     if m is None:
         raise ValueError("Interval must be in the format N[smhd]")
 
     n, t = int(m[1]), m[2]
     if t == "s":
-        return datetime.timedelta(seconds=n)
-    elif t == "m":
-        return datetime.timedelta(minutes=n)
-    elif t == "h":
-        return datetime.timedelta(hours=n)
-    elif t == "d":
-        return datetime.timedelta(days=n)
+        return timedelta(seconds=n)
+    if t == "m":
+        return timedelta(minutes=n)
+    if t == "h":
+        return timedelta(hours=n)
+    if t == "d":
+        return timedelta(days=n)
 
     raise RuntimeError(f"Unhandled type {t}")
 
@@ -64,8 +64,8 @@ def levels() -> None:
 @mark_async()
 @mark_db()
 async def fake_history(
-    frequency: datetime.timedelta,
-    period: datetime.timedelta,
+    frequency: timedelta,
+    period: timedelta,
     max_players: int,
     status_id: int,
 ) -> None:
@@ -77,7 +77,7 @@ async def fake_history(
     n = int(period.total_seconds() / frequency.total_seconds())
 
     data = [
-        (start + frequency * i, names[: random.randrange(max_players + 1)])
+        (start + frequency * i, names[: random.randrange(max_players + 1)])  # noqa: S311
         for i in range(1, n + 1)
     ]
 
@@ -90,14 +90,13 @@ async def fake_history(
                 "VALUES ($1, $2, $3, $4, $5) RETURNING status_history_id",
                 created_at,
                 status_id,
-                True,
+                True,  # noqa: FBT003
                 max_players,
                 len(players),
             )
 
             await conn.executemany(
-                "INSERT INTO status_history_player (status_history_id, name) "
-                "VALUES ($1, $2)",
+                "INSERT INTO status_history_player (status_history_id, name) VALUES ($1, $2)",
                 [(status_history_id, name) for name in players],
             )
 

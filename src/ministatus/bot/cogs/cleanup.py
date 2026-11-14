@@ -1,5 +1,5 @@
-import datetime
 import logging
+from datetime import UTC, time
 
 import discord
 from discord.ext import commands, tasks
@@ -41,7 +41,7 @@ class Cleanup(commands.Cog):
             )
 
     @commands.Cog.listener("on_raw_message_delete")
-    async def remove_message(self, payload: discord.RawMessageDeleteEvent):
+    async def remove_message(self, payload: discord.RawMessageDeleteEvent) -> None:
         async with connect() as conn:
             await conn.execute(
                 "DELETE FROM discord_message WHERE message_id = $1",
@@ -49,11 +49,11 @@ class Cleanup(commands.Cog):
             )
 
     @commands.Cog.listener("on_raw_bulk_message_delete")
-    async def bulk_remove_messages(self, payload: discord.RawBulkMessageDeleteEvent):
+    async def bulk_remove_messages(self, payload: discord.RawBulkMessageDeleteEvent) -> None:
         mid = ", ".join("?" * len(payload.message_ids))
         async with connect() as conn:
             await conn.execute(
-                f"DELETE FROM discord_message WHERE message_id IN ({mid})",
+                f"DELETE FROM discord_message WHERE message_id IN ({mid})",  # noqa: S608
                 *payload.message_ids,
             )
 
@@ -67,7 +67,7 @@ class Cleanup(commands.Cog):
                 payload.user.id,
             )
 
-    @tasks.loop(time=datetime.time(0, 0, tzinfo=datetime.UTC))
+    @tasks.loop(time=time(0, 0, tzinfo=UTC))
     async def cleanup_loop(self) -> None:
         now = utcnow()
         if now.weekday() != 6:
@@ -98,5 +98,5 @@ class Cleanup(commands.Cog):
     # NOTE: rows can still accumulate during bot downtime
 
 
-async def setup(bot: Bot):
+async def setup(bot: Bot) -> None:
     await bot.add_cog(Cleanup(bot))

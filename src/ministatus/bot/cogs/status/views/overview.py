@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import datetime
 import sqlite3
 from collections.abc import Callable
+from datetime import datetime
 from io import BytesIO
 from typing import TYPE_CHECKING, Any, Self, cast
 
@@ -47,7 +47,7 @@ class StatusOverview(Page):
 
 
 class StatusOverviewSelect(discord.ui.ActionRow):
-    parent: StatusOverview  # type: ignore
+    parent: StatusOverview
 
     def __init__(self, statuses: list[Status]) -> None:
         super().__init__()
@@ -65,7 +65,7 @@ class StatusOverviewSelect(discord.ui.ActionRow):
         ]
 
         options.append(
-            SelectOption(label="Create status...", emoji="✳️", value="create")
+            SelectOption(label="Create status...", emoji="✳️", value="create"),
         )
         self.on_select.options = options
 
@@ -130,8 +130,7 @@ class CreateStatusModal(Modal, title="Create Status"):
         except sqlite3.IntegrityError as e:
             if "status.label" in str(e):
                 raise ErrorResponse(
-                    f"Status labels must be unique. Please use a label "
-                    f"different from {label}."
+                    f"Status labels must be unique. Please use a label different from {label}.",
                 ) from e
             raise
 
@@ -237,7 +236,7 @@ class _StatusModifyRow(discord.ui.ActionRow):
         for m in messages:
             await m.delete(delay=0)
 
-    async def _set_enabled_at(self, enabled_at: datetime.datetime | None) -> None:
+    async def _set_enabled_at(self, enabled_at: datetime | None) -> None:
         async with connect() as conn:
             await conn.execute(
                 "UPDATE status SET enabled_at = $1 WHERE status_id = $2",

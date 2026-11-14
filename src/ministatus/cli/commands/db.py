@@ -41,9 +41,7 @@ WRONG_PASSWORD = click.style(
     "Database could not be decrypted. Wrong password?",
     fg="red",
 )
-IDENTIFIER_PATTERN = (
-    r'^CREATE(?:\s+[A-Z]+)+\s+("[^"]+?"|\S+)|^INSERT INTO ("[^"]+?"|\S+)'
-)
+IDENTIFIER_PATTERN = r'^CREATE(?:\s+[A-Z]+)+\s+("[^"]+?"|\S+)|^INSERT INTO ("[^"]+?"|\S+)'
 
 
 # Don't use @mark_db() here, we need to handle decryption ourselves
@@ -99,7 +97,7 @@ def reencrypt(old: Secret[str] | None, new: Secret[str] | None) -> None:
         click.echo(SUCCESSFUL_ENCRYPTION)
 
 
-def _decrypt_old(conn: sqlite3.Connection, old: Secret[str] | None):
+def _decrypt_old(conn: sqlite3.Connection, old: Secret[str] | None) -> None:
     if state.DB_PASSWORD is not None:
         old = state.DB_PASSWORD
     elif old is None or not old.get_secret_value():
@@ -158,9 +156,9 @@ def decrypt(password: Secret[str] | None) -> None:
 )
 @click.argument("dest", default="-", type=click.File("w", "utf-8"))
 @mark_db()
-def dump(
-    inserts: bool,
-    schema: bool,
+def dump(  # noqa: C901
+    inserts: bool,  # noqa: FBT001
+    schema: bool,  # noqa: FBT001
     include: tuple[str, ...],
     exclude: tuple[str, ...],
     dest: IO[str],

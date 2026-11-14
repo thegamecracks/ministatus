@@ -1,9 +1,10 @@
-import datetime
 import json
 import logging
 import logging.handlers
 import os
 import sys
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, ClassVar
 
 from ministatus.appdirs import APP_DIRS
@@ -63,10 +64,10 @@ def setup_logging(*, verbose: int) -> None:
     #       so root.addFilter() won't catch logs from all loggers.
     #       We need to add filters directly to each package's logger.
     logging.getLogger("discord.client").addFilter(
-        lambda r: not r.getMessage().startswith("PyNaCl")
+        lambda r: not r.getMessage().startswith("PyNaCl"),
     )
     logging.getLogger("discord.gateway").addFilter(
-        lambda r: "has successfully RESUMED session" not in r.getMessage()
+        lambda r: "has successfully RESUMED session" not in r.getMessage(),
     )
 
     pkg = logging.getLogger(__package__.partition(".")[0])
@@ -109,9 +110,9 @@ def stream_supports_colour(stream: Any) -> bool:
 
 
 def is_docker() -> bool:
-    path = "/proc/self/cgroup"
-    return os.path.exists("/.dockerenv") or (
-        os.path.isfile(path) and any("docker" in line for line in open(path))
+    path = Path("/proc/self/cgroup")
+    return Path("/.dockerenv").exists() or (
+        path.is_file() and any("docker" in line for line in path.open())
     )
 
 
@@ -135,13 +136,14 @@ class ColourFormatter(logging.Formatter):
 
     FORMATS: ClassVar[dict[int, logging.Formatter]] = {
         level: logging.Formatter(
-            f"\x1b[30;1m%(asctime)s\x1b[0m {colour}%(levelname)-8s\x1b[0m \x1b[35m%(name)s\x1b[0m %(message)s",
+            f"\x1b[30;1m%(asctime)s\x1b[0m {colour}%(levelname)-8s\x1b[0m "
+            f"\x1b[35m%(name)s\x1b[0m %(message)s",
             "%Y-%m-%d %H:%M:%S",
         )
         for level, colour in LEVEL_COLOURS
     }
 
-    def format(self, record):
+    def format(self, record: logging.LogRecord) -> str:
         formatter = self.FORMATS.get(record.levelno)
         if formatter is None:
             formatter = self.FORMATS[logging.DEBUG]
@@ -174,16 +176,8 @@ class JSONFormatter(logging.Formatter):
         return json.dumps(data, default=str)
 
     def _prepare_record(self, record: logging.LogRecord) -> dict[str, Any]:
-        data = {}
-
-        for k, v in vars(record).items():
-            if k not in LOG_RECORD_ATTRIBUTES:
-                data[k] = v
-
-        created = datetime.datetime.fromtimestamp(
-            record.created,
-            tz=datetime.UTC,
-        )
+        data = {k: v for k, v in vars(record).items() if k not in LOG_RECORD_ATTRIBUTES}
+        created = datetime.fromtimestamp(record.created, UTC)
 
         data["level"] = record.levelname
         data["created"] = created.isoformat()
@@ -199,7 +193,7 @@ class JSONFormatter(logging.Formatter):
 
 
 def _log_app_suffix() -> None:
-    from ministatus.appdirs import _appsuffix
+    from ministatus.appdirs import _appsuffix  # noqa: PLC0415
 
     if _appsuffix:
         _log.info("Using appdirs suffix %r", _appsuffix)

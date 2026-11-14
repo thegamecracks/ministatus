@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import datetime
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -28,30 +28,27 @@ if TYPE_CHECKING:
 
     from .overview import StatusModify
 
-_CreateCallback: TypeAlias = (
-    "Callable[[Interaction[Bot], StatusQuery | None], Awaitable[Any]]"
-)
+_CreateCallback: TypeAlias = "Callable[[Interaction[Bot], StatusQuery | None], Awaitable[Any]]"
 
 
-def get_default_ports(type: StatusQueryType) -> tuple[int, int | None]:
+def get_default_ports(type: StatusQueryType) -> tuple[int, int | None]:  # noqa: A002, PLR0911
     if type == StatusQueryType.ARMA_3:
         return 2302, None
-    elif type == StatusQueryType.ARMA_REFORGER:
+    if type == StatusQueryType.ARMA_REFORGER:
         return 2001, 17777
-    elif type == StatusQueryType.FIVEM:
+    if type == StatusQueryType.FIVEM:
         return 30120, None
-    elif type == StatusQueryType.MINECRAFT_BEDROCK:
+    if type == StatusQueryType.MINECRAFT_BEDROCK:
         return 19132, None
-    elif type == StatusQueryType.MINECRAFT_JAVA:
+    if type == StatusQueryType.MINECRAFT_JAVA:
         return 25565, None
-    elif type == StatusQueryType.SOURCE:
+    if type == StatusQueryType.SOURCE:
         return 27015, 27015
-    elif type == StatusQueryType.TEAMSPEAK_3:
+    if type == StatusQueryType.TEAMSPEAK_3:
         return 10011, 9987  # Query port, voice port
-    elif type == StatusQueryType.PROJECT_ZOMBOID:
+    if type == StatusQueryType.PROJECT_ZOMBOID:
         return 16261, None
-    else:
-        assert_never(type)
+    assert_never(type)
 
 
 class StatusModifyQueryRow(discord.ui.ActionRow):
@@ -70,7 +67,7 @@ class StatusModifyQueryRow(discord.ui.ActionRow):
             for i, query in enumerate(queries, start=1)
         ]
         query_options.append(
-            SelectOption(label="Create query...", value="create", emoji="✳️")
+            SelectOption(label="Create query...", value="create", emoji="✳️"),
         )
         self.queries.options = query_options
         self.queries.placeholder = f"Queries ({len(queries)})"
@@ -129,7 +126,7 @@ class CreateStatusQueryTypeModal(Modal, title="Create Status Query"):
     async def on_submit(self, interaction: Interaction) -> None:
         assert isinstance(self.type.component, discord.ui.Select)
         host = parse_host(self.host.value)
-        type = StatusQueryType(self.type.component.values[0])
+        type = StatusQueryType(self.type.component.values[0])  # noqa: A001
         view = CreateStatusQueryView(self.status, self.callback, host, type)
         await interaction.response.edit_message(view=view)
 
@@ -142,7 +139,7 @@ class CreateStatusQueryView(LayoutView):
         status: Status,
         callback: _CreateCallback,
         host: str,
-        type: StatusQueryType,
+        type: StatusQueryType,  # noqa: A002
     ) -> None:
         super().__init__()
         self.status = status
@@ -216,7 +213,7 @@ class CreateStatusQueryModal(Modal, title="Create Status Query"):
         status: Status,
         callback: _CreateCallback,
         host: str,
-        type: StatusQueryType,
+        type: StatusQueryType,  # noqa: A002
         game_port: int,
         query_port: int | None,
     ) -> None:
@@ -332,7 +329,7 @@ class _StatusQueryRow(discord.ui.ActionRow):
         await interaction.delete_original_response()
         self.view.stop()
 
-    async def _set_enabled_at(self, enabled_at: datetime.datetime | None) -> None:
+    async def _set_enabled_at(self, enabled_at: datetime | None) -> None:
         async with connect() as conn:
             await conn.execute(
                 "UPDATE status_query SET enabled_at = $1 WHERE status_query_id = $2",

@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import datetime
 import json
 import logging
 import re
 from contextlib import AsyncExitStack, suppress
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from enum import Enum
+from ipaddress import IPv4Address, IPv6Address
+from types import TracebackType
 from typing import TYPE_CHECKING, Any, Self, assert_never, cast
 
 import aiohttp
@@ -17,8 +19,8 @@ from dns.asyncresolver import Resolver
 from dns.exception import Timeout
 from dns.rdatatype import AAAA, SRV, A, RdataType
 from dns.rdtypes.IN.A import A as ARecord
-from dns.rdtypes.IN.AAAA import AAAA as AAAARecord
-from dns.rdtypes.IN.SRV import SRV as SRVRecord
+from dns.rdtypes.IN.AAAA import AAAA as AAAARecord  # noqa: N811
+from dns.rdtypes.IN.SRV import SRV as SRVRecord  # noqa: N811
 from dns.resolver import NXDOMAIN, YXDOMAIN, Answer, Cache, NoAnswer, NoNameservers
 from little_a2s import (
     Arma3Rules,
@@ -56,9 +58,9 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 DNS_TIMEOUT = 3
-HISTORY_EXPIRES_AFTER = datetime.timedelta(days=30)
-HISTORY_PLAYERS_EXPIRES_AFTER = datetime.timedelta(hours=1)
-QUERY_DEAD_AFTER = datetime.timedelta(days=1)
+HISTORY_EXPIRES_AFTER = timedelta(days=30)
+HISTORY_PLAYERS_EXPIRES_AFTER = timedelta(hours=1)
+QUERY_DEAD_AFTER = timedelta(days=1)
 QUERY_TIMEOUT = 3
 HTTP_TIMEOUT = aiohttp.ClientTimeout(3)
 
@@ -161,25 +163,24 @@ async def maybe_query(
         return info
 
 
-async def send_query(ctx: QueryContext, query: StatusQuery) -> Info | None:
-    if query.type == StatusQueryType.ARMA_3:  # noqa: SIM114
+async def send_query(ctx: QueryContext, query: StatusQuery) -> Info | None:  # noqa: PLR0911
+    if query.type == StatusQueryType.ARMA_3:
         return await query_source(ctx, query)
-    elif query.type == StatusQueryType.ARMA_REFORGER:
+    if query.type == StatusQueryType.ARMA_REFORGER:
         return await query_source(ctx, query)
-    elif query.type == StatusQueryType.FIVEM:
+    if query.type == StatusQueryType.FIVEM:
         return await query_fivem(ctx.bot.session, query)
-    elif query.type == StatusQueryType.MINECRAFT_BEDROCK:
+    if query.type == StatusQueryType.MINECRAFT_BEDROCK:
         return await query_minecraft_bedrock(query)
-    elif query.type == StatusQueryType.MINECRAFT_JAVA:
+    if query.type == StatusQueryType.MINECRAFT_JAVA:
         return await query_minecraft_java(query)
-    elif query.type == StatusQueryType.SOURCE:
+    if query.type == StatusQueryType.SOURCE:
         return await query_source(ctx, query)
-    elif query.type == StatusQueryType.TEAMSPEAK_3:
+    if query.type == StatusQueryType.TEAMSPEAK_3:
         return await query_teamspeak_3(query)
-    elif query.type == StatusQueryType.PROJECT_ZOMBOID:
+    if query.type == StatusQueryType.PROJECT_ZOMBOID:
         return await query_source(ctx, query)
-    else:
-        assert_never(query.type)
+    assert_never(query.type)
 
 
 async def query_fivem(session: aiohttp.ClientSession, query: StatusQuery) -> Info:
@@ -204,10 +205,10 @@ async def query_fivem(session: aiohttp.ClientSession, query: StatusQuery) -> Inf
         message = "Unexpected response format; did server shutdown?"
         raise FailedQueryError(message) from e
 
-    vars = info.vars
+    vars_ = info.vars
     thumbnail = base64.b64decode(info.icon) if info.icon else None
 
-    title = dynamic.hostname or vars.sv_projectName or ""
+    title = dynamic.hostname or vars_.sv_projectName or ""
     title = FIVEM_COLOUR_CODE.sub("", title).strip()
     version = dynamic.iv or info.version
     players = [Player(name=p.name) for p in players if p.name]
@@ -216,7 +217,7 @@ async def query_fivem(session: aiohttp.ClientSession, query: StatusQuery) -> Inf
         title=title or None,
         address=query.address,
         thumbnail=thumbnail,
-        max_players=dynamic.sv_maxclients or vars.sv_maxClients,
+        max_players=dynamic.sv_maxclients or vars_.sv_maxClients,
         num_players=dynamic.clients,
         game=dynamic.gametype or None,
         map=dynamic.mapname or None,
@@ -227,7 +228,7 @@ async def query_fivem(session: aiohttp.ClientSession, query: StatusQuery) -> Inf
 
 
 async def query_minecraft_bedrock(query: StatusQuery) -> Info:
-    from opengsq import RakNet
+    from opengsq import RakNet  # noqa: PLC0415
 
     host, port = await resolve_host(query)
     proto = RakNet(host, port, QUERY_TIMEOUT)
@@ -255,7 +256,7 @@ async def query_minecraft_bedrock(query: StatusQuery) -> Info:
 
 async def query_minecraft_java(query: StatusQuery) -> Info:
     # https://minecraft.wiki/w/Java_Edition_protocol/Server_List_Ping
-    from opengsq import Minecraft
+    from opengsq import Minecraft  # noqa: PLC0415
 
     host, port = await resolve_host(query)
     proto = Minecraft(host, port, QUERY_TIMEOUT)
@@ -330,14 +331,14 @@ async def query_source(ctx: QueryContext, query: StatusQuery) -> Info:
         num_players=info.players,
         game=info.game,
         map=info.map,
-        mods=rules and rules.mods,
+        mods=rules.mods if rules is not None else None,
         version=info.version,
         players=players,
     )
 
 
 async def query_teamspeak_3(query: StatusQuery) -> Info:
-    from opengsq import TeamSpeak3
+    from opengsq import TeamSpeak3  # noqa: PLC0415
 
     # In this context, "game port" is the TeamSpeak query port and "query port"
     # is the TeamSpeak voice port. SRV records are looked up for the voice port.
@@ -377,7 +378,7 @@ async def query_teamspeak_3(query: StatusQuery) -> Info:
     )
 
 
-async def _http_get_json(session: aiohttp.ClientSession, *args, **kwargs) -> Any:
+async def _http_get_json(session: aiohttp.ClientSession, *args: Any, **kwargs: Any) -> Any:
     kwargs.setdefault("timeout", HTTP_TIMEOUT)
     try:
         async with session.get(*args, **kwargs) as res:
@@ -397,11 +398,8 @@ async def _http_get_json(session: aiohttp.ClientSession, *args, **kwargs) -> Any
 
 
 async def resolve_host(query: StatusQuery) -> tuple[str, int]:
-    from ipaddress import IPv4Address, IPv6Address
-
     host = query.host
     query_port = query.query_port
-    type = query.type
 
     ip = None
     with suppress(ValueError):
@@ -413,21 +411,11 @@ async def resolve_host(query: StatusQuery) -> tuple[str, int]:
 
     if ip is not None and query_port < 1:
         raise InvalidQueryError("IP address was provided without a query port")
-    elif ip is not None:
+    if ip is not None:
         return host, query_port
 
-    host_srv = None
-    srv_offset = 0
+    host_srv, srv_offset = _get_host_srv_and_offset(host, query.type)
     ipv6_allowed = True  # TODO: check which games work over IPv6
-    if type == StatusQueryType.ARMA_3:
-        host_srv = f"_arma3._udp.{host}"
-        srv_offset = 1
-    elif type == StatusQueryType.FIVEM:
-        host_srv = f"_cfx._udp.{host}"
-    elif type == StatusQueryType.MINECRAFT_JAVA:
-        host_srv = f"_minecraft._tcp.{host}"
-    elif type == StatusQueryType.TEAMSPEAK_3:
-        host_srv = f"_ts3._udp.{host}"
 
     # See also https://github.com/py-mine/mcstatus/blob/v12.0.6/mcstatus/dns.py
     # NOTE: there could be multiple DNS records, but we're always returning the first
@@ -440,7 +428,7 @@ async def resolve_host(query: StatusQuery) -> tuple[str, int]:
 
     if host_srv and query_port < 1:
         raise InvalidQueryError("Query port not defined and no SRV DNS record found")
-    elif query_port < 1:
+    if query_port < 1:
         raise InvalidQueryError("Domain name provided without a query port")
 
     if answers := await _resolve(host, A):
@@ -454,6 +442,21 @@ async def resolve_host(query: StatusQuery) -> tuple[str, int]:
         return str(record.address), query_port
 
     raise InvalidQueryError("DNS name does not exist")
+
+
+def _get_host_srv_and_offset(host: str, type_: StatusQueryType, /) -> tuple[str | None, int]:
+    host_srv = None
+    srv_offset = 0
+    if type_ == StatusQueryType.ARMA_3:
+        host_srv = f"_arma3._udp.{host}"
+        srv_offset = 1
+    elif type_ == StatusQueryType.FIVEM:
+        host_srv = f"_cfx._udp.{host}"
+    elif type_ == StatusQueryType.MINECRAFT_JAVA:
+        host_srv = f"_minecraft._tcp.{host}"
+    elif type_ == StatusQueryType.TEAMSPEAK_3:
+        host_srv = f"_ts3._udp.{host}"
+    return host_srv, srv_offset
 
 
 async def _resolve(qname: str, rdtype: RdataType) -> Answer | None:
@@ -480,7 +483,7 @@ async def set_query_failed(query: StatusQuery) -> bool:
             now,
             query.status_query_id,
         )
-        assert isinstance(failed_at, datetime.datetime)
+        assert isinstance(failed_at, datetime)
         return now - failed_at > QUERY_DEAD_AFTER
 
 
@@ -505,7 +508,7 @@ async def record_offline(ctx: QueryContext, status: Status) -> None:
             "VALUES ($1, $2, $3, $4) RETURNING status_history_id",
             utcnow(),
             status.status_id,
-            False,
+            False,  # noqa: FBT003
             downtime in (DowntimeStatus.DOWNTIME, DowntimeStatus.PENDING_DOWNTIME),
         )
 
@@ -549,15 +552,14 @@ async def record_info(ctx: QueryContext, status: Status, info: Info) -> None:
             "VALUES ($1, $2, $3, $4, $5, $6) RETURNING status_history_id",
             utcnow(),
             status.status_id,
-            True,
+            True,  # noqa: FBT003
             info.max_players,
             info.num_players,
-            False,  # a successful query always terminates downtime
+            False,  # a successful query always terminates downtime  # noqa: FBT003
         )
 
         await conn.executemany(
-            "INSERT INTO status_history_player (status_history_id, name) "
-            "VALUES ($1, $2)",
+            "INSERT INTO status_history_player (status_history_id, name) VALUES ($1, $2)",
             ((status_history_id, player.name) for player in info.players),
         )
 
@@ -566,7 +568,7 @@ async def record_info(ctx: QueryContext, status: Status, info: Info) -> None:
 
 
 async def prune_history(status: Status) -> None:
-    # FIXME: should prune periodically instead of on every insert
+    # TODO: should prune periodically instead of on every insert
     async with connect() as conn:
         await conn.execute(
             "DELETE FROM status_history WHERE status_id = $1 AND created_at < $2",
@@ -601,11 +603,10 @@ async def _check_downtime(conn: SQLiteConnection, status: Status) -> DowntimeSta
 
     if any(row["online"] for row in history):
         return DowntimeStatus.ONLINE
-    elif any(row["down"] for row in history):
+    if any(row["down"] for row in history):
         return DowntimeStatus.DOWNTIME
-    else:
-        # This case also applies to fresh statuses without any history
-        return DowntimeStatus.PENDING_DOWNTIME
+    # This case also applies to fresh statuses without any history
+    return DowntimeStatus.PENDING_DOWNTIME
 
 
 async def maybe_update_display(
@@ -657,7 +658,12 @@ class QueryContext:
         await self._stack.__aenter__()
         return self
 
-    async def __aexit__(self, exc_type, exc_val, tb) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
         await self._stack.__aexit__(exc_type, exc_val, tb)
 
     async def start_source(self, host: str) -> AsyncA2S:
@@ -705,6 +711,7 @@ class SourceRules:
                 raise FailedQueryError("Rules response was malformed") from e
 
             return cls.from_arma3_rules(rules)
+        return None
 
     @classmethod
     def from_arma3_rules(cls, rules: Arma3Rules) -> Self:
@@ -758,9 +765,9 @@ class FiveMDynamic(BaseModel):
 
 class FiveMInfoVars(BaseModel):
     gamename: str = ""
-    sv_maxClients: int = 0
-    sv_projectDesc: str = ""
-    sv_projectName: str = ""
+    sv_maxClients: int = 0  # noqa: N815
+    sv_projectDesc: str = ""  # noqa: N815
+    sv_projectName: str = ""  # noqa: N815
     tags: str = ""
 
 

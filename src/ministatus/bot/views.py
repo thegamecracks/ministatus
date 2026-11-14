@@ -20,12 +20,13 @@ class LayoutView(discord.ui.LayoutView):
     ) -> None:
         if not isinstance(error, ErrorResponse):
             return await super().on_error(interaction, error, item)
-        elif interaction.is_expired():
-            return
-        elif interaction.response.is_done():
+        if interaction.is_expired():
+            return None
+        if interaction.response.is_done():
             await interaction.followup.send(str(error), ephemeral=True)
         else:
             await interaction.response.send_message(str(error), ephemeral=True)
+        return None
 
 
 class CancellableView(LayoutView):
@@ -40,7 +41,7 @@ class CancellableView(LayoutView):
     async def on_timeout(self) -> None:
         if self._last_interaction is None or self._last_interaction.is_expired():
             return
-        elif not self._last_interaction.response.is_done():
+        if not self._last_interaction.response.is_done():
             await self._last_interaction.response.defer()
 
         await self._last_interaction.delete_original_response()
@@ -60,9 +61,10 @@ class Modal(discord.ui.Modal):
     async def on_error(self, interaction: Interaction, error: Exception) -> None:
         if not isinstance(error, ErrorResponse):
             return await super().on_error(interaction, error)
-        elif interaction.is_expired():
-            return
-        elif interaction.response.is_done():
+        if interaction.is_expired():
+            return None
+        if interaction.response.is_done():
             await interaction.followup.send(str(error), ephemeral=True)
         else:
             await interaction.response.send_message(str(error), ephemeral=True)
+        return None

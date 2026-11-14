@@ -1,27 +1,28 @@
 from __future__ import annotations
 
-import datetime
 import re
 from contextlib import suppress
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+from ipaddress import IPv4Address, IPv6Address
 from typing import Annotated, assert_never
 
 from pydantic import AfterValidator, BaseModel, Field, TypeAdapter
+
+DISCORD_EPOCH = 1420070400000
 
 # https://github.com/pydantic/pydantic-extra-types/blob/2dd340e31d840de81dcce5e4284a671e5994222d/pydantic_extra_types/domain.py
 _domain_pattern = re.compile(
     r"(?=^.{1,253}$)"
     r"(^((?!-)[a-zA-Z0-9-]{1,63}(?<!-)\.)+"
-    r"([a-zA-Z]{2,63}|xn--[a-zA-Z0-9-]{2,59}(?<!-))$)"
+    r"([a-zA-Z]{2,63}|xn--[a-zA-Z0-9-]{2,59}(?<!-))$)",
 )
 
 
 def is_snowflake(value: int) -> int:
-    DISCORD_EPOCH = 1420070400000
-
     timestamp = ((value >> 22) + DISCORD_EPOCH) / 1000
     try:
-        datetime.datetime.fromtimestamp(timestamp, tz=datetime.UTC)
+        datetime.fromtimestamp(timestamp, UTC)
     except (OSError, OverflowError) as e:
         raise ValueError("Invalid Discord snowflake value") from e
 
@@ -33,14 +34,12 @@ def parse_host(value: str) -> str:
     if not value:
         raise ValueError("value cannot be empty")
 
-    from ipaddress import IPv4Address, IPv6Address
-
     with suppress(ValueError):
-        return IPv4Address(value) and value
+        return IPv4Address(value) and value  # ty: ignore[invalid-return-type]
 
     with suppress(ValueError):
         bare_ipv6 = value.strip("[]")
-        return IPv6Address(bare_ipv6) and f"[{bare_ipv6}]"
+        return IPv6Address(bare_ipv6) and f"[{bare_ipv6}]"  # ty: ignore[invalid-return-type]
 
     if _domain_pattern.fullmatch(value):
         return value
@@ -84,8 +83,8 @@ class Status(BaseModel):
     title: str | None = Field(default=None)
     address: str | None = Field(default=None)
     thumbnail: bytes | None = Field(default=None)
-    enabled_at: datetime.datetime | None = Field(default=None)
-    failed_at: datetime.datetime | None = Field(default=None)
+    enabled_at: datetime | None = Field(default=None)
+    failed_at: datetime | None = Field(default=None)
     game: str | None = Field(default=None)
     map: str | None = Field(default=None)
     mods: list[StatusMod] | None = Field(default=None)
@@ -100,16 +99,17 @@ class Status(BaseModel):
         return self.title or self.label
 
     def mods_json(self) -> str | None:
-        if self.mods is not None:
-            return status_mod_list_adapter.dump_json(self.mods).decode()
+        if self.mods is None:
+            return None
+        return status_mod_list_adapter.dump_json(self.mods).decode()
 
 
 class StatusAlert(BaseModel):
     status_alert_id: int
     status_id: int
     channel_id: Snowflake
-    enabled_at: datetime.datetime | None = Field(default=None)
-    failed_at: datetime.datetime | None = Field(default=None)
+    enabled_at: datetime | None = Field(default=None)
+    failed_at: datetime | None = Field(default=None)
     send_audit: bool = Field(default=False)
     send_downtime: bool = Field(default=False)
 
@@ -118,16 +118,16 @@ class StatusDisplay(BaseModel):
     message_id: Snowflake
     status_id: int
 
-    enabled_at: datetime.datetime | None = Field(default=None)
-    failed_at: datetime.datetime | None = Field(default=None)
+    enabled_at: datetime | None = Field(default=None)
+    failed_at: datetime | None = Field(default=None)
     accent_colour: Color = 0xFFFFFF
     graph_colour: Color = 0xFFFFFF
-    graph_interval: datetime.timedelta = datetime.timedelta(days=1)
+    graph_interval: timedelta = timedelta(days=1)
 
 
 class StatusHistory(BaseModel):
     status_history_id: int
-    created_at: datetime.datetime
+    created_at: datetime
     status_id: int
     online: bool
 
@@ -161,15 +161,15 @@ class StatusQuery(BaseModel):
     type: StatusQueryType
     priority: int = Field(ge=0)
 
-    enabled_at: datetime.datetime | None = Field(default=None)
-    failed_at: datetime.datetime | None = Field(default=None)
+    enabled_at: datetime | None = Field(default=None)
+    failed_at: datetime | None = Field(default=None)
     extra: str = ""
 
     @property
     def address(self) -> str:
         if self.game_port:
             return f"{self.host}:{self.game_port}"
-        elif self.query_port:
+        if self.query_port:
             return f"{self.host}:{self.query_port}"
         return self.host
 
@@ -185,22 +185,21 @@ class StatusQueryType(StrEnum):
     PROJECT_ZOMBOID = "project-zomboid"
 
     @property
-    def label(self) -> str:
+    def label(self) -> str:  # noqa: PLR0911
         if self == StatusQueryType.ARMA_3:
             return "Arma 3"
-        elif self == StatusQueryType.ARMA_REFORGER:
+        if self == StatusQueryType.ARMA_REFORGER:
             return "Arma Reforger"
-        elif self == StatusQueryType.FIVEM:
+        if self == StatusQueryType.FIVEM:
             return "FiveM"
-        elif self == StatusQueryType.MINECRAFT_BEDROCK:
+        if self == StatusQueryType.MINECRAFT_BEDROCK:
             return "Minecraft (Bedrock Edition)"
-        elif self == StatusQueryType.MINECRAFT_JAVA:
+        if self == StatusQueryType.MINECRAFT_JAVA:
             return "Minecraft (Java Edition)"
-        elif self == StatusQueryType.SOURCE:
+        if self == StatusQueryType.SOURCE:
             return "Valve Source Query (A2S)"
-        elif self == StatusQueryType.TEAMSPEAK_3:
+        if self == StatusQueryType.TEAMSPEAK_3:
             return "TeamSpeak 3"
-        elif self == StatusQueryType.PROJECT_ZOMBOID:
+        if self == StatusQueryType.PROJECT_ZOMBOID:
             return "Project Zomboid"
-        else:
-            assert_never(self)
+        assert_never(self)

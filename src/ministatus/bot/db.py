@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import (
     TYPE_CHECKING,
@@ -23,7 +23,7 @@ async def connect_discord_database_client(
     bot: Bot,
     *,
     transaction: TransactionMode = True,
-) -> AsyncIterator[DiscordDatabaseClient]:
+) -> AsyncGenerator[DiscordDatabaseClient]:
     async with connect_client(transaction=transaction) as client:
         yield DiscordDatabaseClient(bot, client)
 
@@ -37,7 +37,7 @@ class DiscordDatabaseClient:
         await self.client.add_discord_user(user_id=user.id)
 
     async def add_user_or_member(self, user: discord.User | discord.Member) -> None:
-        import discord
+        import discord  # noqa: PLC0415
 
         if isinstance(user, discord.Member):
             await self.add_member(user)
@@ -49,7 +49,7 @@ class DiscordDatabaseClient:
 
     async def add_channel(self, channel: _ChannelLike) -> None:
         if isinstance(channel, _ChannelWithGuild):
-            guild_id = channel.guild and channel.guild.id
+            guild_id = channel.guild.id if channel.guild is not None else None
         elif isinstance(channel, _ChannelWithGuildID):
             guild_id = channel.guild_id
         else:
@@ -75,13 +75,15 @@ class DiscordDatabaseClient:
             user_id=member.id,
         )
 
-    async def get_channel(self, *, channel_id: int):
+    async def get_channel(self, *, channel_id: int) -> discord.abc.Messageable | None:
         channel = await self.client.get_discord_channel(channel_id=channel_id)
-        if channel is not None:
-            return self._resolve_channel(
-                channel_id=channel.channel_id,
-                guild_id=channel.guild_id,
-            )
+        if channel is None:
+            return None
+
+        return self._resolve_channel(
+            channel_id=channel.channel_id,
+            guild_id=channel.guild_id,
+        )
 
     async def get_message(self, *, message_id: int) -> discord.PartialMessage | None:
         row = await self.client.conn.fetchrow(
@@ -91,43 +93,42 @@ class DiscordDatabaseClient:
             message_id,
         )
         if row is None:
-            return
+            return None
 
         message_id, channel_id, guild_id = row
         channel = self._resolve_channel(channel_id=channel_id, guild_id=guild_id)
 
         # NOTE: Not all channel types support get_partial_message()
+        channel = cast(discord.TextChannel, channel)
         try:
-            return channel.get_partial_message(message_id)  # type: ignore
+            return channel.get_partial_message(message_id)
         except AttributeError:
-            return
+            return None
 
     async def get_status_alert_channels(
         self,
         status_id: int,
         *,
         only_enabled: bool,
-        type: Literal["audit", "downtime"] | None,
+        type: Literal["audit", "downtime"] | None,  # noqa: A002
     ) -> list[tuple[StatusAlert, discord.abc.MessageableChannel]]:
         alerts = await self.client.get_bulk_status_alerts(
             status_id,
             only_enabled=only_enabled,
         )
         alerts = alerts[status_id]
-        alerts = [  # FIXME: should filter this in SQL
+        alerts = [  # TODO: should filter this in SQL
             a
             for a in alerts
             if type is None
-            or type == "audit"
-            and a.send_audit
-            or type == "downtime"
-            and a.send_downtime
+            or (type == "audit" and a.send_audit)
+            or (type == "downtime" and a.send_downtime)
         ]
 
         alert_ids = [a.channel_id for a in alerts]
         aid = ", ".join("?" * len(alert_ids))
         channels = await self.client.conn.fetch(
-            f"SELECT channel_id, guild_id FROM discord_channel "
+            f"SELECT channel_id, guild_id FROM discord_channel "  # noqa: S608
             f"WHERE channel_id IN ({aid}) ORDER BY channel_id",
             *alert_ids,
         )
@@ -142,7 +143,7 @@ class DiscordDatabaseClient:
 
         return [(alert, channels[alert.channel_id]) for alert in alerts]
 
-    def _resolve_channel(self, *, channel_id: int, guild_id: int | None):
+    def _resolve_channel(self, *, channel_id: int, guild_id: int | None) -> discord.abc.Messageable:
         guild = self.bot.get_guild(guild_id) if guild_id is not None else None
         channel = (
             guild.get_channel_or_thread(channel_id)
@@ -152,6 +153,13 @@ class DiscordDatabaseClient:
 
         if channel is None:
             channel = self.bot.get_partial_messageable(channel_id, guild_id=guild_id)
+
+        if isinstance(channel, (discord.CategoryChannel, discord.ForumChannel)):
+            raise TypeError(f"Channel ID {channel_id} resolved to non-messageable channel")
+        if isinstance(channel, discord.abc.PrivateChannel):
+            # PrivateChannel isn't messageable but its implementations are,
+            # DMChannel and GroupChannel
+            channel = cast(discord.abc.Messageable, channel)
 
         return channel
 

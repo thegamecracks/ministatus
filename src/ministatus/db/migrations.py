@@ -17,6 +17,8 @@ class Migration(NamedTuple):
 
 
 class Migrations(tuple[Migration, ...]):
+    __slots__ = ()
+
     def after_version(self, version: int) -> Self:
         """Return a copy of self with only migrations after the given version."""
         return type(self)(m for m in self if m.version > version)

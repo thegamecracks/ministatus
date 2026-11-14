@@ -3,7 +3,8 @@ from __future__ import annotations
 import logging
 import sqlite3
 import time
-from collections.abc import AsyncIterator, Iterator
+import traceback
+from collections.abc import AsyncGenerator, Generator
 from contextlib import asynccontextmanager, closing, contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
@@ -64,7 +65,7 @@ _real_connect = sqlite3.connect
 async def connect(
     *,
     transaction: TransactionMode = True,
-) -> AsyncIterator[SQLiteConnection]:
+) -> AsyncGenerator[SQLiteConnection]:
     if LOG_CONNECTION_STACKS:
         log.debug("CONNECT:    %s", _format_connection_stack())
     if _current_conn.get(None):
@@ -103,7 +104,7 @@ async def connect(
 async def connect_client(
     *,
     transaction: TransactionMode = True,
-) -> AsyncIterator[DatabaseClient]:
+) -> AsyncGenerator[DatabaseClient]:
     async with connect(transaction=transaction) as conn:
         yield DatabaseClient(conn)
 
@@ -116,16 +117,13 @@ async def run_migrations() -> None:
 
 
 def _format_connection_stack() -> str:
-    import traceback
-
     assert __package__ is not None
     package = __package__.partition(".")[0]
 
     stack = [
         f"{frame.f_code.co_name}:L{frame.f_lineno}"
         for frame, _ in traceback.walk_stack(None)
-        if package in frame.f_code.co_filename
-        and frame.f_code.co_name not in ("wrapper",)
+        if package in frame.f_code.co_filename and frame.f_code.co_name != "wrapper"
     ]
 
     # <module> -> __call__ -> main -> invoke -> invoke -> invoke -> new_func
@@ -141,13 +139,13 @@ def _connect(
     timeout: float | None = None,
     **kwargs: Any,
 ) -> asqlite._ContextManagerMixin[sqlite3.Connection, asqlite.Connection]:
-    import asyncio
-    from unittest.mock import patch
+    import asyncio  # noqa: PLC0415
+    from unittest.mock import patch  # noqa: PLC0415
 
-    import asqlite
+    import asqlite  # noqa: PLC0415
 
     loop = asyncio.get_event_loop()
-    queue = asqlite._Worker(loop=loop)
+    queue = asqlite._Worker(loop=loop)  # noqa: SLF001
     queue.start()
 
     def factory(con: sqlite3.Connection) -> asqlite.Connection:
@@ -155,10 +153,9 @@ def _connect(
 
     def new_connect(db: str, **kwargs: Any) -> sqlite3.Connection:
         with patch("sqlite3.connect", _connect_and_encrypt):
-            conn = asqlite._connect_pragmas(db, **kwargs)
-        return conn
+            return asqlite._connect_pragmas(db, **kwargs)  # noqa: SLF001
 
-    return asqlite._ContextManagerMixin(
+    return asqlite._ContextManagerMixin(  # noqa: SLF001
         queue,
         factory,
         new_connect,
@@ -169,7 +166,7 @@ def _connect(
 
 
 @contextmanager
-def connect_sync(*, transaction: bool = True) -> Iterator[sqlite3.Connection]:
+def connect_sync(*, transaction: bool = True) -> Generator[sqlite3.Connection]:
     with closing(_connect_and_encrypt(DB_PATH)) as conn:
         if transaction:
             with conn:
@@ -182,7 +179,7 @@ if TYPE_CHECKING:
     _connect_and_encrypt = sqlite3.connect
 else:
 
-    def _connect_and_encrypt(*args, **kwargs):
+    def _connect_and_encrypt(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
         conn = _real_connect(
             *args,
             detect_types=sqlite3.PARSE_DECLTYPES | sqlite3.PARSE_COLNAMES,
@@ -216,10 +213,10 @@ def encrypt(
             conn.execute("SELECT * FROM sqlite_schema")  # Test decryption
     except sqlite3.DatabaseError as e:
         if e.sqlite_errorcode == 26:  # SQLITE_NOTADB
-            raise DatabaseEncryptedError() from None
+            raise DatabaseEncryptedError from None
         raise
 
     ret = c.fetchone()
     c.close()
     if ret is None:
-        raise EncryptionUnsupportedError()  # Expected 'ok' to be returned
+        raise EncryptionUnsupportedError  # Expected 'ok' to be returned

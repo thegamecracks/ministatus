@@ -1,8 +1,8 @@
-import datetime
 import io
 import math
 from collections.abc import Sequence
-from typing import cast
+from datetime import datetime, timedelta
+from typing import Any, cast
 
 import discord
 import matplotlib.pyplot as plt
@@ -12,7 +12,7 @@ from matplotlib.axes import Axes
 
 
 def create_player_count_graph(
-    datapoints: Sequence[tuple[datetime.datetime, int]],
+    datapoints: Sequence[tuple[datetime, int]],
     *,
     colour: int,
     max_players: int,
@@ -23,7 +23,7 @@ def create_player_count_graph(
     now = discord.utils.utcnow()
     if len(datapoints) < 2:
         datapoints = [
-            (now - datetime.timedelta(minutes=1), 0),
+            (now - timedelta(minutes=1), 0),
             (now, 0),
         ]
 
@@ -37,14 +37,14 @@ def create_player_count_graph(
     y = [p[1] for p in datapoints]
     x_min = cast(float, mdates.date2num(min(x)))
     x_max = cast(float, mdates.date2num(max(x)))
-    ax.plot(x, y, colour_hex)  # , marker='.') # type: ignore
+    ax.plot(x, y, colour_hex)  # , marker='.')
 
     # Set limits and fill under the line
-    ax.set_xlim(x_min, x_max)  # type: ignore
-    ax.set_ylim(0, max(max_players, max(y), 1))
+    ax.set_xlim(x_min, x_max)
+    ax.set_ylim(0, max(max_players, *y, 1))
     ax.fill_between(
-        x,  # type: ignore
-        y,  # type: ignore
+        x,
+        y,
         color=colour_hex + "55",
     )
 
@@ -93,10 +93,10 @@ def _set_relative_date_xticks(ax: Axes, now: float, x_min: float, x_max: float) 
         if step >= 1:
             days = round(pos * step)
             return f"{days}d"
-        elif step >= 1 / 24:
+        if step >= 1 / 24:
             hours = round(pos * step * 24)
             return f"{hours}h"
-        elif step >= 1 / 24 / 60:
+        if step >= 1 / 24 / 60:
             minutes = round(pos * step * 24 * 60)
             return f"{minutes}m"
 
@@ -153,7 +153,7 @@ def _calculate_max_players_y_step(max_players: int) -> int:
     return math.ceil(max_players / max_ticks) or 5
 
 
-def set_axes_aspect(ax: Axes, ratio: float, *args, **kwargs) -> None:
+def set_axes_aspect(ax: Axes, ratio: float, *args: Any, **kwargs: Any) -> None:
     """Set an Axes's aspect ratio.
 
     Extra arguments are passed through to `ax.set_aspect()`.

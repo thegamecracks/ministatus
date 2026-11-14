@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import datetime
+from datetime import datetime
 from typing import Any
 
 from ministatus.db.connection import SQLiteConnection
@@ -25,6 +25,7 @@ from ministatus.db.secret import Secret
 def _validate_status_mods(mods: str | None) -> list[StatusMod] | None:
     if mods is not None:
         return status_mod_list_adapter.validate_json(mods)
+    return None
 
 
 class DatabaseClient:
@@ -36,11 +37,9 @@ class DatabaseClient:
 
     async def list_settings(self) -> list[tuple[str, Any]]:
         rows = await self.conn.fetch(
-            "SELECT name, value, secret FROM setting ORDER BY name"
+            "SELECT name, value, secret FROM setting ORDER BY name",
         )
-        return [
-            (name, Secret(value) if secret else value) for name, value, secret in rows
-        ]
+        return [(name, Secret(value) if secret else value) for name, value, secret in rows]
 
     async def get_setting(self, name: str, default: Any = None) -> Any:
         row = await self.conn.fetchrow(
@@ -49,7 +48,7 @@ class DatabaseClient:
         )
         if row is None:
             return default
-        elif row["secret"]:
+        if row["secret"]:
             return Secret(row["value"])
         return row["value"]
 
@@ -151,8 +150,7 @@ class DatabaseClient:
         user_id: int,
     ) -> None:
         await self.conn.execute(
-            "INSERT INTO discord_member (guild_id, user_id) VALUES ($1, $2) "
-            "ON CONFLICT DO NOTHING",
+            "INSERT INTO discord_member (guild_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
             guild_id,
             user_id,
         )
@@ -164,6 +162,7 @@ class DatabaseClient:
         )
         if row is not None:
             return DiscordUser.model_validate(dict(row))
+        return None
 
     async def get_discord_guild(self, *, guild_id: int) -> DiscordGuild | None:
         row = await self.conn.fetchrow(
@@ -172,6 +171,7 @@ class DatabaseClient:
         )
         if row is not None:
             return DiscordGuild.model_validate(dict(row))
+        return None
 
     async def get_discord_channel(self, *, channel_id: int) -> DiscordChannel | None:
         row = await self.conn.fetchrow(
@@ -180,6 +180,7 @@ class DatabaseClient:
         )
         if row is not None:
             return DiscordChannel.model_validate(dict(row))
+        return None
 
     async def get_discord_message(self, *, message_id: int) -> DiscordMessage | None:
         row = await self.conn.fetchrow(
@@ -188,6 +189,7 @@ class DatabaseClient:
         )
         if row is not None:
             return DiscordMessage.model_validate(dict(row))
+        return None
 
     async def get_discord_member(self, *, user_id: int) -> DiscordMember | None:
         row = await self.conn.fetchrow(
@@ -196,14 +198,15 @@ class DatabaseClient:
         )
         if row is not None:
             return DiscordMember.model_validate(dict(row))
+        return None
 
     async def create_status(self, status: Status) -> Status:
         if status.status_id > 0:
             raise ValueError("Cannot create status with explicit status_id")
 
         row = await self.conn.fetchrow(
-            "INSERT INTO status "
-            "(guild_id, label, title, address, thumbnail, enabled_at, failed_at, game, map, mods, version) "
+            "INSERT INTO status (guild_id, label, title, address, thumbnail, "
+            "enabled_at, failed_at, game, map, mods, version) "
             "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *",
             status.guild_id,
             status.label,
@@ -223,7 +226,7 @@ class DatabaseClient:
     async def create_status_alert(self, alert: StatusAlert) -> StatusAlert:
         if alert.status_alert_id > 0:
             raise ValueError("Cannot create status alert with explicit status_alert_id")
-        elif alert.status_id < 1:
+        if alert.status_id < 1:
             raise ValueError("Cannot create status alert without status_id")
 
         row = await self.conn.fetchrow(
@@ -243,12 +246,12 @@ class DatabaseClient:
     async def create_status_display(self, display: StatusDisplay) -> StatusDisplay:
         if display.message_id < 1:
             raise ValueError("Cannot create status display without message_id")
-        elif display.status_id < 1:
+        if display.status_id < 1:
             raise ValueError("Cannot create status display without status_id")
 
         row = await self.conn.fetchrow(
-            "INSERT INTO status_display "
-            "(message_id, status_id, enabled_at, failed_at, accent_colour, graph_colour, graph_interval) "
+            "INSERT INTO status_display (message_id, status_id, enabled_at, "
+            "failed_at, accent_colour, graph_colour, graph_interval) "
             "VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *",
             display.message_id,
             display.status_id,
@@ -264,12 +267,12 @@ class DatabaseClient:
     async def create_status_query(self, query: StatusQuery) -> StatusQuery:
         if query.status_query_id > 0:
             raise ValueError("Cannot create status query with explicit status_query_id")
-        elif query.status_id < 1:
+        if query.status_id < 1:
             raise ValueError("Cannot create status query without status_id")
 
         row = await self.conn.fetchrow(
-            "INSERT INTO status_query "
-            "(status_id, host, game_port, query_port, type, priority, enabled_at, failed_at, extra) "
+            "INSERT INTO status_query (status_id, host, game_port, query_port, "
+            "type, priority, enabled_at, failed_at, extra) "
             "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *",
             query.status_id,
             query.host,
@@ -304,6 +307,7 @@ class DatabaseClient:
                 mods=_validate_status_mods(row["mods"]),
                 version=row["version"],
             )
+        return None
 
     async def get_status_display(self, *, message_id: int) -> StatusDisplay | None:
         row = await self.conn.fetchrow(
@@ -320,6 +324,7 @@ class DatabaseClient:
                 graph_colour=row["graph_colour"],
                 graph_interval=row["graph_interval"],
             )
+        return None
 
     # Composite status queries
 
@@ -335,20 +340,23 @@ class DatabaseClient:
         enabled_expr = self._get_only_enabled_condition(only_enabled)
         sid = ", ".join("?" * len(status_ids))
         statuses = await self.conn.fetch(
-            f"SELECT * FROM status WHERE {enabled_expr} AND status_id IN ({sid}) "
+            f"SELECT * FROM status WHERE {enabled_expr} AND status_id IN ({sid}) "  # noqa: S608
             f"ORDER BY LOWER(label)",
             *status_ids,
         )
 
         if with_relationships:
             status_alerts = await self.get_bulk_status_alerts(
-                *status_ids, only_enabled=only_enabled
+                *status_ids,
+                only_enabled=only_enabled,
             )
             status_displays = await self.get_bulk_status_displays(
-                *status_ids, only_enabled=only_enabled
+                *status_ids,
+                only_enabled=only_enabled,
             )
             status_queries = await self.get_bulk_status_queries(
-                *status_ids, only_enabled=only_enabled
+                *status_ids,
+                only_enabled=only_enabled,
             )
         else:
             status_alerts = {}
@@ -391,8 +399,7 @@ class DatabaseClient:
         enabled_expr = self._get_only_enabled_condition(only_enabled)
         gid = ", ".join("?" * len(guild_ids))
         rows = await self.conn.fetch(
-            f"SELECT DISTINCT status_id FROM status WHERE {enabled_expr} "
-            f"AND guild_id IN ({gid})",
+            f"SELECT DISTINCT status_id FROM status WHERE {enabled_expr} AND guild_id IN ({gid})",  # noqa: S608
             *guild_ids,
         )
         status_ids = [row["status_id"] for row in rows]
@@ -404,7 +411,7 @@ class DatabaseClient:
         )
 
     @staticmethod
-    def _get_only_enabled_condition(only_enabled: bool) -> str:
+    def _get_only_enabled_condition(only_enabled: bool) -> str:  # noqa: FBT001
         return "enabled_at IS NOT NULL" if only_enabled else "true"
 
     async def get_bulk_status_alerts(
@@ -419,7 +426,7 @@ class DatabaseClient:
         enabled_expr = self._get_only_enabled_condition(only_enabled)
         sid = ", ".join("?" * len(status_ids))
         alerts = await self.conn.fetch(
-            f"SELECT * FROM status_alert WHERE status_id IN ({sid}) "
+            f"SELECT * FROM status_alert WHERE status_id IN ({sid}) "  # noqa: S608
             f"AND {enabled_expr} ORDER BY status_alert_id",
             *status_ids,
         )
@@ -450,7 +457,7 @@ class DatabaseClient:
         enabled_expr = self._get_only_enabled_condition(only_enabled)
         sid = ", ".join("?" * len(status_ids))
         displays = await self.conn.fetch(
-            f"SELECT * FROM status_display WHERE status_id IN ({sid}) "
+            f"SELECT * FROM status_display WHERE status_id IN ({sid}) "  # noqa: S608
             f"AND {enabled_expr} ORDER BY message_id",
             *status_ids,
         )
@@ -481,7 +488,7 @@ class DatabaseClient:
         enabled_expr = self._get_only_enabled_condition(only_enabled)
         sid = ", ".join("?" * len(status_ids))
         queries = await self.conn.fetch(
-            f"SELECT * FROM status_query WHERE status_id IN ({sid}) "
+            f"SELECT * FROM status_query WHERE status_id IN ({sid}) "  # noqa: S608
             f"AND {enabled_expr} ORDER BY priority, status_query_id",
             *status_ids,
         )
@@ -507,14 +514,14 @@ class DatabaseClient:
         self,
         status_id: int,
         *,
-        after: datetime.datetime,
+        after: datetime,
         unknown: bool = True,
     ) -> list[StatusHistory]:
         # NOTE: for one status updating every minute with a max timeframe of 30 days,
         #       this could return up to 60 * 24 * 30 = 43200 datapoints
         unknown_expr = "true" if unknown else "(sh.online OR sh.down)"
         history_rows = await self.conn.fetch(
-            f"SELECT * FROM status_history sh "
+            f"SELECT * FROM status_history sh "  # noqa: S608
             f"LEFT JOIN status_history_player shp USING (status_history_id) "
             f"WHERE sh.status_id = ? AND sh.created_at >= ? AND {unknown_expr} "
             f"ORDER BY sh.status_id, sh.created_at",
@@ -526,10 +533,7 @@ class DatabaseClient:
         history: list[StatusHistory] = []
         model: StatusHistory | None = None
         for row in history_rows:
-            if (
-                model is not None
-                and model.status_history_id != row["status_history_id"]
-            ):
+            if model is not None and model.status_history_id != row["status_history_id"]:
                 history.append(model)
                 model = None
 

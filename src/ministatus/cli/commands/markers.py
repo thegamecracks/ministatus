@@ -24,8 +24,8 @@ T = TypeVar("T")
 _migrations_ran = False
 
 
-def mark_async():
-    def deco(func: Callable[P, Coroutine[Any, Any, T]]):
+def mark_async() -> Callable[[Callable[P, Coroutine[Any, Any, T]]], Callable[P, T]]:
+    def deco(func: Callable[P, Coroutine[Any, Any, T]]) -> Callable[P, T]:
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
             return asyncio.run(func(*args, **kwargs))
@@ -35,8 +35,8 @@ def mark_async():
     return deco
 
 
-def mark_db():
-    def deco(func: Callable[P, T]):
+def mark_db() -> Callable[[Callable[P, T]], Callable[P, T]]:
+    def deco(func: Callable[P, T]) -> Callable[P, T]:
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
             _maybe_run_migrations()
@@ -48,11 +48,11 @@ def mark_db():
 
 
 def _maybe_run_migrations() -> None:
-    global _migrations_ran
+    global _migrations_ran  # noqa: PLW0603
 
     if _migrations_ran:
         return
-    elif state.DB_PASSWORD is None:
+    if state.DB_PASSWORD is None:
         _maybe_set_database_password()
     else:
         _check_database_password(state.DB_PASSWORD)
@@ -79,14 +79,13 @@ def _check_database_password(password: Secret[str]) -> None:
         except DatabaseEncryptedError:
             pass
         except EncryptionUnsupportedError:
-            from ministatus.cli.commands.db import ENCRYPTION_NOT_SUPPORTED
+            from ministatus.cli.commands.db import ENCRYPTION_NOT_SUPPORTED  # noqa: PLC0415
 
             sys.exit(ENCRYPTION_NOT_SUPPORTED)
         else:
             # Attempted to use password on a decrypted database
             not_encrypted = click.style(
-                "Database is not encrypted yet! "
-                "Use 'db encrypt' or unset your password.",
+                "Database is not encrypted yet! Use 'db encrypt' or unset your password.",
                 fg="red",
             )
             sys.exit(not_encrypted)
@@ -94,6 +93,6 @@ def _check_database_password(password: Secret[str]) -> None:
         try:
             encrypt(conn, password)
         except DatabaseEncryptedError:
-            from ministatus.cli.commands.db import WRONG_PASSWORD
+            from ministatus.cli.commands.db import WRONG_PASSWORD  # noqa: PLC0415
 
             sys.exit(WRONG_PASSWORD)

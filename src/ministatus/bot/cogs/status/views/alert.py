@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import datetime
 import sqlite3
 from collections.abc import Callable
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, Self, cast
 
 import discord
@@ -43,7 +43,7 @@ class StatusModifyAlertRow(discord.ui.ActionRow):
             for i, alert in enumerate(alerts, start=1)
         ]
         alert_options.append(
-            SelectOption(label="Create alert...", value="create", emoji="✳️")
+            SelectOption(label="Create alert...", value="create", emoji="✳️"),
         )
         self.alerts.options = alert_options
         self.alerts.placeholder = f"Alerts ({len(alerts)})"
@@ -139,7 +139,7 @@ class CreateStatusAlertModal(Modal, title="Create Status Alert"):
             raise ErrorResponse(
                 f"Alerts must be unique per status and channel. If you want to "
                 f"update the alert in {channel.mention} for {self.status.label}, "
-                f"you will need to delete the existing alert and re-create it."
+                f"you will need to delete the existing alert and re-create it.",
             ) from e
 
         self.status.alerts.append(alert)
@@ -218,7 +218,7 @@ class _StatusAlertRow(discord.ui.ActionRow):
         await interaction.delete_original_response()
         self.view.stop()
 
-    async def _set_enabled_at(self, enabled_at: datetime.datetime | None) -> None:
+    async def _set_enabled_at(self, enabled_at: datetime | None) -> None:
         async with connect() as conn:
             await conn.execute(
                 "UPDATE status_alert SET enabled_at = $1 WHERE status_alert_id = $2",

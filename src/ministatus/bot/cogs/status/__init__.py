@@ -4,8 +4,8 @@ from .cog import StatusCog
 
 
 async def setup(bot: Bot) -> None:
-    import matplotlib
+    import matplotlib as mpl  # noqa: PLC0415
 
-    matplotlib.use("Agg")
+    mpl.use("Agg")
 
     await bot.add_cog(StatusCog(bot))

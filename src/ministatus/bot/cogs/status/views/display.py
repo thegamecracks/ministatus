@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
 import logging
 import math
 import textwrap
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator, Sequence
+from datetime import datetime, timedelta
 from io import BytesIO
 from typing import TYPE_CHECKING, Any, Self, cast
 
@@ -55,7 +55,7 @@ class StatusModifyDisplayRow(discord.ui.ActionRow):
             for i, display in enumerate(displays, start=1)
         ]
         display_options.append(
-            SelectOption(label="Create display...", value="create", emoji="✳️")
+            SelectOption(label="Create display...", value="create", emoji="✳️"),
         )
         self.displays.options = display_options
         self.displays.placeholder = f"Displays ({len(displays)})"
@@ -69,7 +69,8 @@ class StatusModifyDisplayRow(discord.ui.ActionRow):
             await interaction.response.send_modal(modal)
         else:
             display = discord.utils.get(
-                self.page.status.displays, message_id=int(value)
+                self.page.status.displays,
+                message_id=int(value),
             )
             assert display is not None
             self.page.book.push(StatusDisplayPage(self.page.book, display))
@@ -151,7 +152,7 @@ class CreateStatusDisplayModal(Modal, title="Create Status Display"):
         message = await channel.send(view=view)
 
         graph_interval = int(self.graph_interval.component.values[0])
-        graph_interval = datetime.timedelta(seconds=graph_interval)
+        graph_interval = timedelta(seconds=graph_interval)
 
         display = StatusDisplay(
             message_id=message.id,
@@ -252,7 +253,7 @@ class _StatusDisplayRow(discord.ui.ActionRow):
         if message is not None:
             await message.delete(delay=0)
 
-    async def _set_enabled_at(self, enabled_at: datetime.datetime | None) -> None:
+    async def _set_enabled_at(self, enabled_at: datetime | None) -> None:
         async with connect() as conn:
             await conn.execute(
                 "UPDATE status_display SET enabled_at = $1 WHERE message_id = $2",
@@ -277,20 +278,19 @@ class PlaceholderView(LayoutView):
         self.container.add_item(
             discord.ui.TextDisplay(
                 f"Hey there! I'm a placeholder message sent by {user.mention}.\n"
-                f"This message isn't doing anything, for now..."
-            )
+                f"This message isn't doing anything, for now...",
+            ),
         )
 
 
 def get_online_message(history: StatusHistory | None) -> str:
     if history is None:
         return "Unknown 🟡"
-    elif history.online:
+    if history.online:
         return "Online 🟢"
-    elif not history.down:
+    if not history.down:
         return "Online 🟡"
-    else:
-        return "Offline 🔴"
+    return "Offline 🔴"
 
 
 class StatusDisplayView(LayoutView):
@@ -326,6 +326,7 @@ class StatusDisplayView(LayoutView):
 
         args = await self.render(status, display, history)
         await message.edit(view=self, **args.get_edit_kwargs())
+        return None
 
     async def render(
         self,
@@ -375,7 +376,7 @@ class StatusDisplayView(LayoutView):
         self.container.add_item(
             discord.ui.MediaGallery(
                 discord.MediaGalleryItem("attachment://graph.png"),
-            )
+            ),
         )
 
         self._maybe_add_select(status)
@@ -418,7 +419,7 @@ class StatusDisplayView(LayoutView):
 
     def _render_players(
         self,
-        players: Iterable[StatusHistoryPlayer],
+        players: Sequence[StatusHistoryPlayer],
     ) -> Iterator[discord.ui.Item]:
         if not players:
             return
@@ -501,6 +502,7 @@ class StatusDisplaySelect(discord.ui.Select):
         value = self.values[0]
         if value == "mods":
             return await self._send_mods(interaction)
+        return None
 
     async def _send_mods(self, interaction: Interaction[Bot]) -> None:
         status = self.status
@@ -559,3 +561,4 @@ async def update_display(bot: Bot, *, message_id: int) -> None:
     view = StatusDisplayView(bot, message_id, attachments_interval)
     await view.update()
     display_cache[message_id] = view
+    return None

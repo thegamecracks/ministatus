@@ -1,5 +1,6 @@
 import importlib.metadata
 import logging
+from typing import Any
 
 import aiohttp
 import click
@@ -14,6 +15,7 @@ log = logging.getLogger(__name__)
 
 
 class Bot(commands.Bot):
+    session: aiohttp.ClientSession
     _sync_on_setup = False
 
     def __init__(self) -> None:
@@ -38,9 +40,10 @@ class Bot(commands.Bot):
 
             raise click.Abort from e
 
-    async def start(self, *args, sync: bool, **kwargs) -> None:
+    async def start(self, *args: Any, sync: bool, **kwargs: Any) -> None:
         self._sync_on_setup = sync
-        async with self._create_http_client() as self.session:
+        async with self._create_http_client() as session:
+            self.session = session
             return await super().start(*args, **kwargs)
 
     async def setup_hook(self) -> None:
@@ -49,7 +52,7 @@ class Bot(commands.Bot):
             await client.set_setting("appid", self.application.id)
 
         for extension in list_extensions():
-            log.info(f"Loading extension {extension}")
+            log.info("Loading extension %s", extension)
             await self.load_extension(extension)
         await self._maybe_load_jishaku()
 

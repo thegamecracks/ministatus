@@ -14,7 +14,7 @@ async def invite() -> None:
     async with connect_client() as client:
         app_id = await client.get_setting("appid")
 
-    from ministatus.bot.bot import Bot
+    from ministatus.bot.bot import Bot  # noqa: PLC0415
 
     bot = Bot()
     if app_id is not None:
@@ -33,3 +33,4 @@ async def invite() -> None:
     token = await read_token()
     await bot.login(token.get_secret_value())
     click.secho(bot.get_standard_invite(app_id), fg="cyan")
+    return None

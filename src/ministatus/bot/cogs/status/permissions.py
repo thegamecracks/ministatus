@@ -19,7 +19,7 @@ async def check_channel_permissions(
     missing = get_missing_permissions(perms, required)
     if missing:
         raise ErrorResponse(
-            f"I am missing the following permissions in {channel.mention}: {missing}"
+            f"I am missing the following permissions in {channel.mention}: {missing}",
         )
 
 
@@ -29,5 +29,5 @@ def get_missing_permissions(x: discord.Permissions, y: discord.Permissions) -> s
 
 def format_permissions(permissions: discord.Permissions) -> str:
     return ", ".join(
-        sorted(perm.replace("_", " ").title() for perm, value in permissions if value)
+        sorted(perm.replace("_", " ").title() for perm, value in permissions if value),
     )

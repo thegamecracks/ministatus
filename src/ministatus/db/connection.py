@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import textwrap
-from collections.abc import AsyncIterator, Iterable, Iterator, Sequence
+from collections.abc import AsyncGenerator, Iterable, Iterator, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import (
     TYPE_CHECKING,
@@ -116,12 +116,13 @@ class SQLiteConnection(Connection):
         row = await self.conn.fetchone(query, params)
         if row is not None:
             return row[0]
+        return None
 
     @asynccontextmanager
     async def transaction(
         self,
         mode: TransactionMode,
-    ) -> AsyncIterator[Self]:
+    ) -> AsyncGenerator[Self]:
         if self._transaction is not None:
             raise RuntimeError("Cannot start a transaction within a transaction")
 
@@ -155,29 +156,30 @@ class SQLiteConnection(Connection):
         write = self._is_write_query(query)
         if write is None:
             return
-        elif self._is_write_transaction is None:
+        if self._is_write_transaction is None:
             self._is_write_transaction = write
 
         if not write or self._is_write_transaction is True:
             return
-        elif self._transaction is True:
+        if self._transaction is True:
             # This is where most mistakes will be caught, where a SELECT is followed
             # by a write which is highly likely to cause "database is locked" errors.
             # If you're here, you should probably use transaction="write"
             # or transaction=False.
             raise RuntimeError("Cannot write in an implicit read transaction")
-        else:  # self._transaction == "read"
-            raise RuntimeError("Cannot write in an explicit read transaction")
+
+        # self._transaction == "read"
+        raise RuntimeError("Cannot write in an explicit read transaction")
 
     def _is_write_query(self, query: str) -> bool | None:
         # Comments and CTEs can interfere with this, but most queries should match.
         query = query.strip()[:7].upper()
         if query.startswith("SELECT "):
             return False
-        elif query.startswith(
-            ("ALTER ", "CREATE ", "DELETE ", "DROP ", "INSERT ", "UPDATE ")
-        ):
+        writes = ("ALTER ", "CREATE ", "DELETE ", "DROP ", "INSERT ", "UPDATE ")
+        if query.startswith(writes):
             return True
+        return None
 
     @staticmethod
     def _transform_args(

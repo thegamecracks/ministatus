@@ -1,13 +1,12 @@
-def _get_version() -> str:
-    from importlib.metadata import version
+from importlib.metadata import metadata, version
+from typing import cast
 
+
+def _get_version() -> str:
     return version(_dist_name)
 
 
 def _get_user_agent() -> str:
-    from importlib.metadata import metadata
-    from typing import cast
-
     meta = metadata(_dist_name)
     name = meta["Name"]
     version = meta["Version"]

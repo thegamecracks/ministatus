@@ -1,8 +1,8 @@
-import datetime
+from datetime import UTC, datetime, timedelta
 
 
 def past(
-    delta: datetime.timedelta | None = None,
+    delta: timedelta | None = None,
     *,
     days: int = 0,
     seconds: int = 0,
@@ -11,8 +11,8 @@ def past(
     minutes: int = 0,
     hours: int = 0,
     weeks: int = 0,
-) -> datetime.datetime:
-    kwargs_delta = datetime.timedelta(
+) -> datetime:
+    kwargs_delta = timedelta(
         days=days,
         seconds=seconds,
         microseconds=microseconds,
@@ -26,5 +26,5 @@ def past(
     return utcnow() - delta - kwargs_delta
 
 
-def utcnow() -> datetime.datetime:
-    return datetime.datetime.now(datetime.UTC)
+def utcnow() -> datetime:
+    return datetime.now(UTC)

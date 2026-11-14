@@ -4,7 +4,7 @@ import asyncio
 import logging
 from collections.abc import Collection
 from io import BytesIO
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 import discord
 
@@ -32,8 +32,7 @@ async def disable_alert(
     log.warning("Alert #%d is invalid: %s", alert.status_alert_id, reason)
     async with connect() as conn:
         await conn.execute(
-            "UPDATE status_alert SET enabled_at = NULL, failed_at = $1 "
-            "WHERE status_alert_id = $2",
+            "UPDATE status_alert SET enabled_at = NULL, failed_at = $1 WHERE status_alert_id = $2",
             utcnow(),
             alert.status_alert_id,
         )
@@ -50,8 +49,7 @@ async def disable_display(
     log.warning("Display #%d is invalid: %s", display.message_id, reason)
     async with connect() as conn:
         await conn.execute(
-            "UPDATE status_display SET enabled_at = NULL, failed_at = $1 "
-            "WHERE message_id = $2",
+            "UPDATE status_display SET enabled_at = NULL, failed_at = $1 WHERE message_id = $2",
             utcnow(),
             display.message_id,
         )
@@ -68,8 +66,7 @@ async def disable_query(
     log.warning("Query #%d is invalid: %s", query.status_query_id, reason)
     async with connect() as conn:
         await conn.execute(
-            "UPDATE status_query SET enabled_at = NULL, failed_at = $1 "
-            "WHERE status_query_id = $2",
+            "UPDATE status_query SET enabled_at = NULL, failed_at = $1 WHERE status_query_id = $2",
             utcnow(),
             query.status_query_id,
         )
@@ -86,6 +83,11 @@ async def send_alert_disabled_alert(
     status_id = alert.status_id
     async with connect_discord_database_client(bot) as ddc:
         channel = await ddc.get_channel(channel_id=alert.channel_id)
+        if not isinstance(channel, JumpUrl):
+            raise TypeError(
+                f"Channel ID {alert.channel_id} ({type(channel).__name__}) missing jump_url",
+            )
+
         alert_channels = await ddc.get_status_alert_channels(
             status_id,
             only_enabled=True,
@@ -182,8 +184,9 @@ async def send_alerts(
 
         exceptions = [e for t in tasks if (e := t.exception()) is not None]
         if exceptions:
-            raise BaseExceptionGroup(
-                f"{len(exceptions)} query job(s) failed", exceptions
+            raise BaseExceptionGroup(  # noqa: TRY301
+                f"{len(exceptions)} query job(s) failed",
+                exceptions,
             )
 
     except* Exception:
@@ -228,12 +231,18 @@ class AlertDisabled(Alert):
         self.container.add_item(discord.ui.TextDisplay(content))
 
 
+@runtime_checkable
+class JumpUrl(Protocol):
+    @property
+    def jump_url(self) -> str: ...
+
+
 class AlertDisabledAlert(AlertDisabled):
     def __init__(
         self,
         status: Status,
         alert: StatusAlert,
-        channel,
+        channel: JumpUrl,
         reason: str,
     ) -> None:
         title = f"Alert for {status.label} failed"

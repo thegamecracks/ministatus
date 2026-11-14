@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import datetime
+from datetime import datetime
 from io import BytesIO
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import discord
 from discord import Interaction
@@ -18,19 +18,18 @@ if TYPE_CHECKING:
 
 
 class ToggleableState(Protocol):
-    enabled_at: datetime.datetime | None
-    failed_at: datetime.datetime | None
+    enabled_at: datetime | None
+    failed_at: datetime | None
 
 
 def _format_state(state: ToggleableState) -> str:
     if state.enabled_at is None and state.failed_at is None:
         return "disabled 🔴"
-    elif state.enabled_at is None:
+    if state.enabled_at is None:
         return "disabled, failed 🔴"
-    elif state.failed_at is None:
+    if state.failed_at is None:
         return "enabled 🟢"
-    else:
-        return "enabled, failing 🟡"
+    return "enabled, failing 🟡"
 
 
 def _format_alert(alert: StatusAlert) -> str:
@@ -62,7 +61,7 @@ class StatusSummaryView(LayoutView):
         self.interaction = interaction
         self.statuses = statuses
 
-    async def send(self, interaction: Interaction, **kwargs) -> None:
+    async def send(self, interaction: Interaction, **kwargs: Any) -> None:
         rendered = await self.render()
         kwargs = rendered.get_send_kwargs() | kwargs
         if interaction.response.is_done():

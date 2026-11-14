@@ -45,7 +45,8 @@ def log_command_error(
 ) -> None:
     log.log(
         logging.DEBUG if debug else logging.ERROR,
-        f"Exception occurred in command {ctx.command!r}",
+        "Exception occurred in command %r",
+        ctx.command,
         exc_info=error,
     )
 
@@ -91,12 +92,13 @@ def log_app_command_error(
     command = interaction.command.qualified_name if interaction.command else None
     log.log(
         logging.DEBUG if debug else logging.ERROR,
-        f"Exception occurred in application command {command!r}",
+        "Exception occurred in application command %r",
+        command,
         exc_info=error,
     )
 
 
-async def interaction_send(interaction: discord.Interaction, *args, **kwargs) -> None:
+async def interaction_send(interaction: discord.Interaction, *args: Any, **kwargs: Any) -> None:
     if interaction.response.is_done():
         await interaction.followup.send(*args, **kwargs)
     else:
@@ -127,5 +129,5 @@ class Errors(commands.Cog):
         self.bot.tree.error(self._old_tree_error)
 
 
-async def setup(bot: Bot):
+async def setup(bot: Bot) -> None:
     await bot.add_cog(Errors(bot))

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import datetime
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, Self
 
 import discord
@@ -45,12 +45,12 @@ class Book(CancellableView):
     def pop(self) -> Page:
         return self.pages.pop()
 
-    async def edit(self, interaction: Interaction, **kwargs) -> None:
+    async def edit(self, interaction: Interaction, **kwargs: Any) -> None:
         rendered = await self.render()
         kwargs = rendered.get_edit_kwargs() | kwargs
         await interaction.response.edit_message(view=self, **kwargs)
 
-    async def send(self, interaction: Interaction, **kwargs) -> None:
+    async def send(self, interaction: Interaction, **kwargs: Any) -> None:
         rendered = await self.render()
         kwargs = rendered.get_edit_kwargs() | kwargs
         await interaction.response.send_message(view=self, **kwargs)
@@ -97,16 +97,16 @@ class BookControls(discord.ui.ActionRow):
         self.view.stop()
 
 
-class Page(discord.ui.Container, ABC):
+class Page(discord.ui.Container, ABC):  # ty: ignore[incompatible-method-override]
     @abstractmethod
     async def render(self) -> RenderArgs: ...
 
 
-def format_enabled(enabled: bool) -> str:
+def format_enabled(enabled: bool) -> str:  # noqa: FBT001
     return "enabled" if enabled else "disabled"
 
 
-def format_enabled_at(enabled_at: datetime.datetime | None) -> str:
+def format_enabled_at(enabled_at: datetime | None) -> str:
     if enabled_at is None:
         return "**Disabled**"
     date = discord.utils.format_dt(enabled_at, "F")
@@ -114,7 +114,7 @@ def format_enabled_at(enabled_at: datetime.datetime | None) -> str:
     return f"**Enabled on:** {date} ({rel})"
 
 
-def format_failed_at(failed_at: datetime.datetime | None) -> str:
+def format_failed_at(failed_at: datetime | None) -> str:
     if failed_at is None:
         return ""
     date = discord.utils.format_dt(failed_at, "F")
