@@ -144,6 +144,8 @@ class DiscordDatabaseClient:
         return [(alert, channels[alert.channel_id]) for alert in alerts]
 
     def _resolve_channel(self, *, channel_id: int, guild_id: int | None) -> discord.abc.Messageable:
+        import discord  # noqa: PLC0415
+
         guild = self.bot.get_guild(guild_id) if guild_id is not None else None
         channel = (
             guild.get_channel_or_thread(channel_id)
