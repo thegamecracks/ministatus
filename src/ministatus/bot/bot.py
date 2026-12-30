@@ -40,7 +40,7 @@ class Bot(commands.Bot):
 
             raise click.Abort from e
 
-    async def start(self, *args: Any, sync: bool, **kwargs: Any) -> None:
+    async def start(self, *args: Any, sync: bool = False, **kwargs: Any) -> None:
         self._sync_on_setup = sync
         async with self._create_http_client() as session:
             self.session = session
