@@ -53,8 +53,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "jishaku>=2.6",
-    "ruff>=0.17.5",
-    "ty>=0.0.104",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 
 [project.scripts]
