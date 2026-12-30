@@ -33,10 +33,10 @@ def create_player_count_graph(
     fig, ax = plt.subplots()
 
     # Plot player counts
-    x = [p[0] for p in datapoints]
+    x = [cast(float, mdates.date2num(p[0])) for p in datapoints]
     y = [p[1] for p in datapoints]
-    x_min = cast(float, mdates.date2num(min(x)))
-    x_max = cast(float, mdates.date2num(max(x)))
+    x_min = min(x)
+    x_max = max(x)
     ax.plot(x, y, colour_hex)  # , marker='.')
 
     # Set limits and fill under the line
