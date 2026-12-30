@@ -961,7 +961,7 @@ requires-dist = [
     { name = "discord-py", specifier = ">=2.7" },
     { name = "dnspython", specifier = ">=2.8" },
     { name = "ipaddress", specifier = ">=1.0" },
-    { name = "little-a2s", specifier = "==1.0.0b1" },
+    { name = "little-a2s", specifier = ">=1.0.0b1" },
     { name = "matplotlib", specifier = ">=3.10" },
     { name = "opengsq", specifier = ">=3.6" },
     { name = "platformdirs", specifier = ">=4.5" },
