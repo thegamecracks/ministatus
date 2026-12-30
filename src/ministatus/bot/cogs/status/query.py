@@ -412,7 +412,7 @@ async def resolve_host(query: StatusQuery) -> tuple[str, int]:
     if ip is not None and query_port < 1:
         raise InvalidQueryError("IP address was provided without a query port")
     if ip is not None:
-        return host, query_port
+        return str(ip), query_port
 
     host_srv, srv_offset = _get_host_srv_and_offset(host, query.type)
     ipv6_allowed = True  # TODO: check which games work over IPv6
