@@ -118,6 +118,43 @@ ignore = [
 [tool.ruff.lint.isort]
 combine-as-imports = true
 
+[tool.rumdl]
+line-length = 80
+exclude = [
+    ".git",
+    ".github",
+    "node_modules",
+    "vendor",
+]
+respect-gitignore = true
+
+[tool.rumdl.per-file-ignores]
+"CHANGELOG.md" = ["MD013"]
+
+[tool.rumdl.MD013]
+code-blocks = false
+tables = false
+reflow = true  # https://rumdl.dev/configuration/#wrap-long-paragraphs
+reflow-mode = "normalize"
+
+[tool.rumdl.MD044]
+# https://rumdl.dev/md044/#configuration
+names = [
+    "Dependabot",
+    "GitHub",
+    "lychee",
+    "prek",
+    "PyPI",
+    "pytest",
+    "Python",
+    "Ruff",
+    "rumdl",
+    "uv",
+    "ty",
+    "zizmor",
+]
+whole-words = true
+
 [tool.uv]
 exclude-newer = "7 days"
 exclude-newer-package = { little-a2s = false }
