@@ -11,6 +11,9 @@ resolution-markers = [
 exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P7D"
 
+[options.exclude-newer-package]
+little-a2s = false
+
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -847,11 +850,11 @@ wheels = [
 
 [[package]]
 name = "little-a2s"
-version = "0.7.3"
+version = "1.0.0b1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/02/30/6c0aa5ce5b25d70a766acf5631d0c176530254e5818e5d523eb7e6b1769c/little_a2s-0.7.3.tar.gz", hash = "sha256:e38c8fc7f091e79cb3ade14766b4538accd4e7f7fe6be8a9d54ad3a6b5224a51", size = 16763, upload-time = "2026-04-29T21:06:46.053Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/78/23/c0b774fed41a3e1676e68f6b13cec3425b49b12ac19cfa9847d98847bf3b/little_a2s-1.0.0b1.tar.gz", hash = "sha256:168308d2240159b4bf96f86c7f4148b1486e4d029708237a76935e969d615745", size = 47802, upload-time = "2026-12-30T06:33:47.756Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fc/98/2b373c506f6cfc895646ed298d650bd366b8911b68b082e4a72b2eacb250/little_a2s-0.7.3-py3-none-any.whl", hash = "sha256:67eccad093d9551a9b2da4f20bc4b345281939a755c860937f5f55dfb9fd328a", size = 23503, upload-time = "2026-04-29T21:06:44.933Z" },
+    { url = "https://files.pythonhosted.org/packages/55/c0/19c56b6f1bac94b2d320afa71e06054252a3c47094a92de1f4a285f412d9/little_a2s-1.0.0b1-py3-none-any.whl", hash = "sha256:f189218f2744c0ce07665601a2c87f11b6f3466818b497f7f43e32252a3452a1", size = 55944, upload-time = "2026-12-30T06:33:46.312Z" },
 ]
 
 [[package]]
@@ -958,7 +961,7 @@ requires-dist = [
     { name = "discord-py", specifier = ">=2.7" },
     { name = "dnspython", specifier = ">=2.8" },
     { name = "ipaddress", specifier = ">=1.0" },
-    { name = "little-a2s", specifier = ">=0.7.2" },
+    { name = "little-a2s", specifier = "==1.0.0b1" },
     { name = "matplotlib", specifier = ">=3.10" },
     { name = "opengsq", specifier = ">=3.6" },
     { name = "platformdirs", specifier = ">=4.5" },

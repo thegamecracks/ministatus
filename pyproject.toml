@@ -43,7 +43,7 @@ dependencies = [
     "discord.py>=2.7",
     "dnspython>=2.8",
     "ipaddress>=1.0",
-    "little-a2s>=0.7.2",
+    "little-a2s==1.0.0b1",
     "matplotlib>=3.10",
     "opengsq>=3.6",
     "platformdirs>=4.5",
@@ -120,3 +120,4 @@ combine-as-imports = true
 
 [tool.uv]
 exclude-newer = "7 days"
+exclude-newer-package = { little-a2s = false }
